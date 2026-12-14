@@ -69,6 +69,28 @@ html, body {
   background: rgba(22,50,74,0.75); color: #fff;
   padding: 10px 16px; border-radius: 999px;
 }
+#som-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 72px;
+  transform: translateX(-50%);
+  margin: 0;
+  z-index: 2;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: rgba(22,50,74,0.75);
+  color: #fff;
+  font: 700 14px/1.2 "Trebuchet MS", sans-serif;
+  pointer-events: none;
+}
+#som-hint[hidden] { display: none !important; }
+#sfx-agua, #sfx-fogo {
+  position: absolute;
+  width: 0;
+  height: 0;
+  opacity: 0;
+  pointer-events: none;
+}
 #menu {
   flex-direction: column;
   align-items: center; justify-content: center;

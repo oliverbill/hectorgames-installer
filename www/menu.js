@@ -13,7 +13,9 @@
   var opened = false;
   var agua = document.getElementById('sfx-agua');
   var fogo = document.getElementById('sfx-fogo');
+  var somHint = document.getElementById('som-hint');
   var ambienceWanted = true;
+  var somLiberado = false;
   if (agua) agua.volume = 0.55;
   if (fogo) fogo.volume = 0.42;
 
@@ -30,6 +32,25 @@
       if (a) a.pause();
     });
   }
+  function setHint(on) {
+    if (somHint) somHint.hidden = !on;
+  }
+  function liberarSom() {
+    somLiberado = true;
+    setHint(false);
+    if (!opened && intro && !boot.hidden) {
+      intro.muted = false;
+      var p = intro.play();
+      if (p && p.catch) {
+        p.catch(function () {
+          intro.muted = true;
+          playAmbience();
+        });
+      }
+    } else if (opened) {
+      playAmbience();
+    }
+  }
 
   function showMenu() {
     if (opened) return;
@@ -38,30 +59,38 @@
     menu.hidden = false;
     play.hidden = true;
     try { intro.pause(); } catch (e) {}
+    intro.muted = true;
     ambienceWanted = true;
-    playAmbience();
+    if (somLiberado) playAmbience();
+    else setHint(false);
   }
 
   intro.addEventListener('ended', function () {
     if (intro.duration && intro.duration > 0.4) showMenu();
   });
   skip.addEventListener('click', showMenu);
-  boot.addEventListener('pointerdown', playAmbience);
   intro.addEventListener('canplay', function () {
     if (boot.hidden) return;
     var p = intro.play();
     if (p && p.catch) p.catch(function () {});
-    playAmbience();
   });
 
   function beginArcade() {
     boot.hidden = false;
+    setHint(!somLiberado);
+    if (somLiberado) intro.muted = false;
     if (intro.readyState >= 2) {
       var p0 = intro.play();
       if (p0 && p0.catch) p0.catch(function () {});
     }
-    playAmbience();
   }
+
+  document.addEventListener('pointerdown', function () {
+    if (!somLiberado) liberarSom();
+  }, true);
+  document.addEventListener('keydown', function () {
+    if (!somLiberado) liberarSom();
+  }, true);
   document.addEventListener('hecior-ready', beginArcade);
   if (document.documentElement.dataset.pack === 'ready') beginArcade();
   document.addEventListener('keydown', function (e) {
