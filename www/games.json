@@ -1,0 +1,56 @@
+[
+  {
+    "id": "hector-thebrave-rpg-game",
+    "title": "Hector The Brave",
+    "blurb": "RPG de ação no castelo",
+    "accent": "#c9a227",
+    "repo": "oliverbill/hector-thebrave-rpg-game",
+    "pages": "https://oliverbill.github.io/hector-thebrave-rpg-game/",
+    "local": "/Users/william/vscode-projects/hector-thebrave-rpg-game"
+  },
+  {
+    "id": "minehector",
+    "title": "MineHector",
+    "blurb": "Mundo voxel no navegador",
+    "accent": "#5aaf3a",
+    "repo": "oliverbill/minehector",
+    "pages": "https://oliverbill.github.io/minehector/",
+    "local": "/Users/william/vscode-projects/minehector"
+  },
+  {
+    "id": "mongo-drongo-runner-game",
+    "title": "Mongo & Drongo",
+    "blurb": "Corrida maluca",
+    "accent": "#f0c040",
+    "repo": "oliverbill/mongo-drongo-runner-game",
+    "pages": "https://oliverbill.github.io/mongo-drongo-runner-game/",
+    "local": "/Users/william/vscode-projects/mongo-drongo-runner-game"
+  },
+  {
+    "id": "rayhector",
+    "title": "RayHector",
+    "blurb": "Plataforma 2D, lenda do bosque",
+    "accent": "#ff8a1a",
+    "repo": "oliverbill/rayhector",
+    "pages": "https://oliverbill.github.io/rayhector/",
+    "local": "/Users/william/vscode-projects/rayhector"
+  },
+  {
+    "id": "rayhector-adventures",
+    "title": "RayHector Adventures",
+    "blurb": "A Selva, o Mugly e a Kalimba",
+    "accent": "#2aa85a",
+    "repo": "oliverbill/rayhector-adventures",
+    "pages": "https://oliverbill.github.io/rayhector-adventures/",
+    "local": "/Users/william/vscode-projects/rayhector-adventures"
+  },
+  {
+    "id": "sapobros-mario-game",
+    "title": "SapoBros",
+    "blurb": "Jones e Minja no bosque",
+    "accent": "#e23b3b",
+    "repo": "oliverbill/sapobros-mario-game",
+    "pages": "https://oliverbill.github.io/sapobros-mario-game/",
+    "local": "/Users/william/vscode-projects/sapobros-mario-game"
+  }
+]

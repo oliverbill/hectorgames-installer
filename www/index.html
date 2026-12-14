@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Hector Arcade</title>
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="menu.css">
+</head>
+<body>
+  <div id="boot">
+    <video id="intro" autoplay muted playsinline preload="auto" poster="logo.png">
+      <source src="abertura.mp4" type="video/mp4">
+    </video>
+    <button type="button" id="skip">Pular</button>
+  </div>
+
+  <div id="menu" hidden>
+    <header>
+      <img class="logo" src="logo.png" alt="Hecior games">
+    </header>
+    <div id="grid" class="grid"></div>
+    <p id="status" class="status"></p>
+  </div>
+
+  <div id="play" hidden>
+    <button type="button" id="back">← Arcade</button>
+    <iframe id="frame" title="jogo" allow="autoplay; fullscreen; pointer-lock; gamepad; accelerometer; clipboard-read; clipboard-write" allowfullscreen></iframe>
+  </div>
+
+  <script src="menu.js"></script>
+</body>
+</html>
