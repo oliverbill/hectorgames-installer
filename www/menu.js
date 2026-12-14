@@ -11,6 +11,25 @@
   var grid = document.getElementById('grid');
   var statusEl = document.getElementById('status');
   var opened = false;
+  var agua = document.getElementById('sfx-agua');
+  var fogo = document.getElementById('sfx-fogo');
+  var ambienceWanted = true;
+  if (agua) agua.volume = 0.55;
+  if (fogo) fogo.volume = 0.42;
+
+  function playAmbience() {
+    if (!ambienceWanted) return;
+    [agua, fogo].forEach(function (a) {
+      if (!a) return;
+      var p = a.play();
+      if (p && p.catch) p.catch(function () {});
+    });
+  }
+  function stopAmbience() {
+    [agua, fogo].forEach(function (a) {
+      if (a) a.pause();
+    });
+  }
 
   function showMenu() {
     if (opened) return;
@@ -19,20 +38,32 @@
     menu.hidden = false;
     play.hidden = true;
     try { intro.pause(); } catch (e) {}
+    ambienceWanted = true;
+    playAmbience();
   }
 
   intro.addEventListener('ended', function () {
     if (intro.duration && intro.duration > 0.4) showMenu();
   });
   skip.addEventListener('click', showMenu);
+  boot.addEventListener('pointerdown', playAmbience);
   intro.addEventListener('canplay', function () {
+    if (boot.hidden) return;
     var p = intro.play();
     if (p && p.catch) p.catch(function () {});
+    playAmbience();
   });
-  if (intro.readyState >= 2) {
-    var p0 = intro.play();
-    if (p0 && p0.catch) p0.catch(function () {});
+
+  function beginArcade() {
+    boot.hidden = false;
+    if (intro.readyState >= 2) {
+      var p0 = intro.play();
+      if (p0 && p0.catch) p0.catch(function () {});
+    }
+    playAmbience();
   }
+  document.addEventListener('hecior-ready', beginArcade);
+  if (document.documentElement.dataset.pack === 'ready') beginArcade();
   document.addEventListener('keydown', function (e) {
     if (!opened && (e.code === 'Enter' || e.code === 'Escape')) {
       e.preventDefault();
@@ -47,9 +78,13 @@
     frame.src = 'about:blank';
     play.hidden = true;
     menu.hidden = false;
+    ambienceWanted = true;
+    playAmbience();
   }
 
   function abrir(id) {
+    ambienceWanted = false;
+    stopAmbience();
     menu.hidden = true;
     play.hidden = false;
     frame.src = 'games/' + id + '/';
@@ -59,9 +94,11 @@
     games.forEach(function (g, i) {
       var b = document.createElement('button');
       b.type = 'button';
-      b.className = 'card';
+      b.className = 'icon-btn';
       b.style.setProperty('--accent', g.accent);
-      b.innerHTML = '<h2>' + g.title + '</h2><p>' + g.blurb + '</p>';
+      b.innerHTML =
+        '<img class="game-icon" src="' + (g.icon || ('icons/' + g.id + '.png')) + '" alt="' + g.title + '" width="160" height="160">' +
+        '<span class="game-name">' + g.title + '</span>';
       b.addEventListener('click', function () { abrir(g.id); });
       b.title = (i + 1) + ' · ' + g.title;
       grid.appendChild(b);
@@ -71,6 +108,49 @@
       var n = parseInt(e.key, 10);
       if (n >= 1 && n <= games.length) abrir(games[n - 1].id);
     });
+  });
+
+  var qrPanel = document.getElementById('qr-panel');
+  var installPanel = document.getElementById('install-panel');
+  var installBtn = document.getElementById('install');
+  var iosHelp = document.getElementById('ios-help');
+  var standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  var mobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+  var deferredPrompt = null;
+
+  if (standalone) {
+    qrPanel.hidden = true;
+    installPanel.hidden = true;
+  } else if (mobile) {
+    qrPanel.hidden = true;
+    installPanel.hidden = false;
+  } else {
+    qrPanel.hidden = false;
+    installPanel.hidden = true;
+  }
+
+  var pagesUrl = 'https://oliverbill.github.io/hectorgames-installer/';
+  document.getElementById('lan-url').textContent = pagesUrl;
+
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    deferredPrompt = e;
+    if (!standalone) {
+      installPanel.hidden = false;
+      if (mobile) qrPanel.hidden = true;
+    }
+  });
+
+  installBtn.addEventListener('click', function () {
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      deferredPrompt.userChoice.finally(function () { deferredPrompt = null; });
+      return;
+    }
+    iosHelp.hidden = false;
+  });
+  document.getElementById('ios-ok').addEventListener('click', function () {
+    iosHelp.hidden = true;
   });
 
   fetch('status.json', { cache: 'no-store' }).then(function (r) {

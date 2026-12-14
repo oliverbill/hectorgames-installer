@@ -2,7 +2,9 @@
 """HTTP estático com Range — sem isto o Safari/Chrome não tocam o MP4 da abertura."""
 from __future__ import annotations
 
+import json
 import os
+import socket
 import sys
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -21,6 +23,8 @@ class RangeHandler(SimpleHTTPRequestHandler):
         ".css": "text/css",
         ".html": "text/html",
         ".wasm": "application/wasm",
+        ".webmanifest": "application/manifest+json",
+        ".mp3": "audio/mpeg",
     }
 
     def end_headers(self) -> None:
@@ -95,12 +99,32 @@ class RangeHandler(SimpleHTTPRequestHandler):
             left -= len(chunk)
 
 
+def lan_ip() -> str:
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        s.connect(("8.8.8.8", 80))
+        ip = s.getsockname()[0]
+    except OSError:
+        ip = "127.0.0.1"
+    finally:
+        s.close()
+    return ip
+
+
+def write_qr(root: Path, url: str) -> None:
+    payload = {"url": url}
+    (root / "lan.json").write_text(json.dumps(payload), encoding="utf-8")
+
+
 def main() -> int:
     port = int(os.environ.get("HECTOR_ARCADE_PORT", "8770"))
     root = Path(os.environ.get("HECTOR_ARCADE_WWW", ".")).resolve()
     os.chdir(root)
-    httpd = ThreadingHTTPServer(("127.0.0.1", port), RangeHandler)
-    print(f"Hector Arcade em http://127.0.0.1:{port}/  ({root})", flush=True)
+    ip = lan_ip()
+    url = f"http://{ip}:{port}/"
+    write_qr(root, url)
+    httpd = ThreadingHTTPServer(("0.0.0.0", port), RangeHandler)
+    print(f"Hector Arcade em {url}  (local http://127.0.0.1:{port}/)  ({root})", flush=True)
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:

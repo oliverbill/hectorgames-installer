@@ -1,0 +1,256 @@
+(function () {
+  'use strict';
+
+  var CACHE_SHELL = 'hecior-arcade-v2';
+  var CACHE_GAMES = 'hecior-games-v1';
+  var overlay = document.getElementById('pack');
+  var msg = document.getElementById('pack-msg');
+  var bar = document.getElementById('pack-bar');
+  var detail = document.getElementById('pack-detail');
+  var errEl = document.getElementById('pack-error');
+  var retry = document.getElementById('pack-retry');
+  var KEY = 'heciorPack';
+
+  function fmt(n) {
+    if (n >= 1073741824) return (n / 1073741824).toFixed(1).replace('.', ',') + ' GB';
+    if (n >= 1048576) return Math.round(n / 1048576) + ' MB';
+    if (n >= 1024) return Math.round(n / 1024) + ' KB';
+    return n + ' B';
+  }
+
+  function fail(text) {
+    overlay.classList.add('pack-fail');
+    errEl.hidden = false;
+    errEl.textContent = text;
+    retry.hidden = false;
+    msg.textContent = 'Não foi possível instalar';
+  }
+
+  function setProgress(done, total, label) {
+    var pct = total ? Math.min(100, Math.round((done / total) * 100)) : 0;
+    bar.value = pct;
+    bar.max = 100;
+    detail.textContent = label || (fmt(done) + ' de ' + fmt(total) + ' · ' + pct + '%');
+  }
+
+  function encodePath(file) {
+    return String(file).split('/').map(encodeURIComponent).join('/');
+  }
+
+  function sourceUrl(pack, gameId, file) {
+    var host = location.hostname;
+    if (host === 'oliverbill.github.io' || host.endsWith('.github.io')) {
+      return pack.pagesOrigin + '/' + encodePath(gameId) + '/' + encodePath(file);
+    }
+    return new URL('games/' + gameId + '/' + file, location.href).href;
+  }
+
+  function destUrl(gameId, file) {
+    return new URL('games/' + gameId + '/' + (file || 'index.html'), location.href).href;
+  }
+
+  function persistStore() {
+    if (!navigator.storage || !navigator.storage.persist) return Promise.resolve(false);
+    return navigator.storage.persist().catch(function () { return false; });
+  }
+
+  function checkSpace(need) {
+    if (!navigator.storage || !navigator.storage.estimate) {
+      return Promise.resolve({ ok: true, unknown: true, need: need });
+    }
+    return navigator.storage.estimate().then(function (est) {
+      var quota = est.quota || 0;
+      var usage = est.usage || 0;
+      var free = Math.max(0, quota - usage);
+      var known = quota > 0;
+      return {
+        ok: !known || free >= need,
+        unknown: !known,
+        quota: quota,
+        usage: usage,
+        free: free,
+        need: need
+      };
+    });
+  }
+
+  function spaceError(need, free) {
+    return (
+      'Não há espaço suficiente neste dispositivo.\n' +
+      'Precisa de ' + fmt(need) + ' livres e só há ' + fmt(free) + '.\n' +
+      'Libera espaço e tenta de novo.'
+    );
+  }
+
+  function putAll(cache, items, onOne) {
+    var i = 0;
+    var running = 0;
+    var limit = 3;
+    var done = 0;
+    var bytes = 0;
+
+    return new Promise(function (resolve, reject) {
+      function next() {
+        if (done === items.length) {
+          resolve(bytes);
+          return;
+        }
+        if (i >= items.length || running >= limit) return;
+        var item = items[i++];
+        running++;
+        fetch(item.src, { cache: 'no-store' }).then(function (res) {
+          if (res.status === 404) return null;
+          if (!res.ok) throw new Error('falhou ' + item.src + ' (' + res.status + ')');
+          return res.blob().then(function (blob) {
+            var headers = new Headers(res.headers);
+            var stored = new Response(blob, {
+              status: res.status,
+              statusText: res.statusText,
+              headers: headers
+            });
+            var puts = [cache.put(item.dest, stored.clone())];
+            if (item.alias) {
+              puts.push(cache.put(item.alias, stored));
+            }
+            return Promise.all(puts);
+          });
+        }).then(function () {
+          running--;
+          done++;
+          bytes += item.bytes || 0;
+          if (onOne) onOne(bytes, item);
+          next();
+          next();
+        }).catch(function (err) {
+          reject(err);
+        });
+        if (running < limit) next();
+      }
+      next();
+    });
+  }
+
+  function alreadyInstalled(pack) {
+    try {
+      if (localStorage.getItem(KEY) === pack.version) return Promise.resolve(true);
+    } catch (e) {}
+    return caches.open(CACHE_GAMES).then(function (c) {
+      return c.match(destUrl(pack.games[0].id, 'index.html'));
+    }).then(function (hit) { return !!hit; });
+  }
+
+  function install(pack) {
+    overlay.hidden = false;
+    errEl.hidden = true;
+    retry.hidden = true;
+    overlay.classList.remove('pack-fail');
+    msg.textContent = 'Verificando espaço neste aparelho…';
+    bar.value = 0;
+    detail.textContent = 'precisa de ' + fmt(pack.bytes);
+
+    var overhead = Math.ceil(pack.bytes * 0.15) + 8 * 1024 * 1024;
+    var need = pack.bytes + overhead;
+
+    return persistStore().then(function () {
+      return checkSpace(need);
+    }).then(function (sp) {
+      if (!sp.ok) {
+        fail(spaceError(need, sp.free));
+        return;
+      }
+      msg.textContent = 'Copiando os jogos para este aparelho…';
+      var items = [];
+      pack.shell.files.forEach(function (f) {
+        items.push({
+          src: new URL(f.path, location.href).href,
+          dest: new URL(f.path, location.href).href,
+          bytes: f.bytes,
+          label: f.path
+        });
+      });
+      pack.games.forEach(function (g) {
+        g.files.forEach(function (f) {
+          var item = {
+            src: sourceUrl(pack, g.id, f.path),
+            dest: destUrl(g.id, f.path),
+            bytes: f.bytes,
+            label: g.title
+          };
+          if (f.path === 'index.html') {
+            item.alias = new URL('games/' + g.id + '/', location.href).href;
+          }
+          items.push(item);
+        });
+      });
+
+      return caches.open(CACHE_SHELL).then(function (shellCache) {
+        return caches.open(CACHE_GAMES).then(function (gameCache) {
+          var total = items.reduce(function (s, it) { return s + (it.bytes || 0); }, 0);
+          var lastLabel = '';
+          return putAll({
+            put: function (dest, res) {
+              var path = String(dest);
+              var cache = path.indexOf('/games/') >= 0 ? gameCache : shellCache;
+              return cache.put(dest, res);
+            }
+          }, items, function (bytes, item) {
+            if (item.label !== lastLabel) lastLabel = item.label;
+            setProgress(bytes, total, lastLabel + ' · ' + fmt(bytes) + ' / ' + fmt(total));
+          }).catch(function (err) {
+            if (err && (err.name === 'QuotaExceededError' || /quota/i.test(String(err)))) {
+              fail(
+                'Não há espaço suficiente neste dispositivo.\n' +
+                'O Safari recusou gravar os jogos. Libera espaço e tenta de novo.'
+              );
+              return Promise.reject({ handled: true });
+            }
+            fail('A cópia falhou: ' + (err && err.message ? err.message : err) + '\nPrecisa de internet nesta primeira vez.');
+            return Promise.reject({ handled: true });
+          });
+        });
+      }).then(function () {
+        try { localStorage.setItem(KEY, pack.version); } catch (e) {}
+        if (navigator.storage && navigator.storage.persist) {
+          navigator.storage.persist().catch(function () {});
+        }
+        ready();
+      });
+    });
+  }
+
+  function ready() {
+    overlay.hidden = true;
+    document.documentElement.dataset.pack = 'ready';
+    document.dispatchEvent(new Event('hecior-ready'));
+  }
+
+  function start() {
+    var host = location.hostname;
+    if (host === '127.0.0.1' || host === 'localhost') {
+      ready();
+      return;
+    }
+    fetch('pack.json', { cache: 'no-store' }).then(function (r) {
+      if (!r.ok) throw new Error('pack.json ' + r.status);
+      return r.json();
+    }).then(function (pack) {
+      return alreadyInstalled(pack).then(function (yes) {
+        if (yes) { ready(); return; }
+        return install(pack);
+      });
+    }).catch(function (err) {
+      if (err && err.handled) return;
+      fail('Não consegui ler a lista de jogos. Liga a internet e tenta de novo.');
+    });
+  }
+
+  retry.addEventListener('click', function () {
+    start();
+  });
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').finally(start);
+  } else {
+    fail('Este browser não guarda apps HTML. Abre no Safari ou no Chrome.');
+  }
+})();

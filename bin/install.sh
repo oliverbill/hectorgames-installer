@@ -110,6 +110,6 @@ echo
 echo "Instalado."
 echo "  pasta:  $ROOT"
 echo "  app:    $APP"
-echo "  jogos:  http://127.0.0.1:${PORT}/"
+echo "  jogos:  http://127.0.0.1:${PORT}/  (QR na rede local quando o servidor sobe)"
 echo
 open "$APP"

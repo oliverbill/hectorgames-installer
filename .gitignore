@@ -4,3 +4,5 @@ __pycache__/
 state/
 www/games
 www/status.json
+www/lan.json
+www/status.json

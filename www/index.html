@@ -3,24 +3,63 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Hector Arcade</title>
+<title>Hecior games</title>
+<meta name="theme-color" content="#7ec8e8">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Hecior games">
 <link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="menu.css">
 </head>
 <body>
-  <div id="boot">
+  <div id="pack">
+    <img class="pack-logo" src="logo.png" alt="Hecior games" width="480" height="185">
+    <p id="pack-msg">Preparando a cópia dos jogos neste aparelho…</p>
+    <progress id="pack-bar" max="100" value="0"></progress>
+    <p id="pack-detail"></p>
+    <p id="pack-error" hidden></p>
+    <button type="button" id="pack-retry" hidden>Tentar de novo</button>
+  </div>
+
+  <div id="boot" hidden>
     <video id="intro" autoplay muted playsinline preload="auto" poster="logo.png">
       <source src="abertura.mp4" type="video/mp4">
     </video>
     <button type="button" id="skip">Pular</button>
+    <audio id="sfx-agua" src="audio/agua-despejando.mp3" loop preload="auto"></audio>
+    <audio id="sfx-fogo" src="audio/fogo-queimando.mp3" loop preload="auto"></audio>
   </div>
 
   <div id="menu" hidden>
     <header>
-      <img class="logo" src="logo.png" alt="Hecior games">
+      <img class="logo" src="logo.gif" alt="Hecior games" width="720" height="278">
     </header>
     <div id="grid" class="grid"></div>
+    <div id="qr-panel" class="qr-panel">
+      <img id="qr" src="qr.png" alt="QR code do arcade" width="168" height="168">
+      <p>Aponta a câmara do celular ou do tablet. O aparelho copia os jogos para lá e não precisa deste Mac.</p>
+      <code id="lan-url"></code>
+    </div>
+    <div id="install-panel" class="install-panel" hidden>
+      <button type="button" id="install">Adicionar à tela inicial</button>
+      <p class="install-hint">Fica como app, com o joystick do logo.</p>
+    </div>
     <p id="status" class="status"></p>
+  </div>
+
+  <div id="ios-help" class="ios-help" hidden>
+    <div class="ios-card">
+      <p>Para copiar o arcade para a tela inicial:</p>
+      <ol>
+        <li>Toca em <b>Compartilhar</b> <span class="ios-share" aria-hidden="true">□↑</span> na barra do Safari</li>
+        <li>Escolhe <b>Adicionar à Tela de Início</b></li>
+        <li>Confirma o nome <b>Hecior games</b></li>
+      </ol>
+      <button type="button" id="ios-ok">OK</button>
+    </div>
   </div>
 
   <div id="play" hidden>
@@ -28,6 +67,7 @@
     <iframe id="frame" title="jogo" allow="autoplay; fullscreen; pointer-lock; gamepad; accelerometer; clipboard-read; clipboard-write" allowfullscreen></iframe>
   </div>
 
+  <script src="pack.js"></script>
   <script src="menu.js"></script>
 </body>
 </html>
