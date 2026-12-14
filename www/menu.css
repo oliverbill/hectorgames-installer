@@ -58,12 +58,44 @@ html, body {
   line-height: 1.4;
   margin: 8px 0 0;
 }
-#pack-retry {
+#pack-retry, #pack-install, #pack-confirm-yes {
   appearance: none; border: 0; cursor: pointer;
   background: #16324a; color: #fff;
   font: 700 15px/1 "Trebuchet MS", sans-serif;
   padding: 12px 20px; border-radius: 999px;
 }
+#pack-install { font-size: 17px; padding: 14px 28px; }
+#pack-bar[hidden] { display: none !important; }
+#pack-confirm {
+  max-width: 28em;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+#pack-confirm[hidden] { display: none !important; }
+#pack-confirm-text {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.4;
+  color: #16324a;
+}
+.pack-confirm-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+#pack-confirm-no {
+  appearance: none; border: 0; cursor: pointer;
+  background: #d7e4ee; color: #16324a;
+  font: 700 15px/1 "Trebuchet MS", sans-serif;
+  padding: 12px 20px; border-radius: 999px;
+}
+#uninstall {
+  display: block;
+  margin: 18px auto 0;
+  appearance: none; border: 0; cursor: pointer;
+  background: #c62828; color: #fff;
+  font: 700 15px/1 "Trebuchet MS", sans-serif;
+  padding: 12px 22px; border-radius: 999px;
+}
+#uninstall[hidden] { display: none !important; }
 #skip {
   right: 24px; bottom: 24px;
   background: rgba(22,50,74,0.75); color: #fff;
@@ -84,7 +116,7 @@ html, body {
   pointer-events: none;
 }
 #som-hint[hidden] { display: none !important; }
-#sfx-agua, #sfx-fogo {
+#sfx-agua, #sfx-fogo, #menu-music {
   position: absolute;
   width: 0;
   height: 0;

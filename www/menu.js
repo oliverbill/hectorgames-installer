@@ -13,27 +13,46 @@
   var opened = false;
   var agua = document.getElementById('sfx-agua');
   var fogo = document.getElementById('sfx-fogo');
+  var menuMusic = document.getElementById('menu-music');
   var somHint = document.getElementById('som-hint');
-  var ambienceWanted = true;
+  var uninstallBtn = document.getElementById('uninstall');
   var somLiberado = false;
   if (agua) agua.volume = 0.55;
   if (fogo) fogo.volume = 0.42;
+  if (menuMusic) menuMusic.volume = 0.5;
 
-  function playAmbience() {
-    if (!ambienceWanted) return;
-    [agua, fogo].forEach(function (a) {
-      if (!a) return;
-      var p = a.play();
-      if (p && p.catch) p.catch(function () {});
-    });
+  function playEl(a) {
+    if (!a) return;
+    var p = a.play();
+    if (p && p.catch) p.catch(function () {});
   }
-  function stopAmbience() {
-    [agua, fogo].forEach(function (a) {
-      if (a) a.pause();
-    });
+  function stopEl(a) {
+    if (!a) return;
+    a.pause();
+    try { a.currentTime = 0; } catch (e) {}
+  }
+  function playOpeningSfx() {
+    if (opened || !boot || boot.hidden) return;
+    playEl(agua);
+    playEl(fogo);
+  }
+  function stopOpeningSfx() {
+    stopEl(agua);
+    stopEl(fogo);
+  }
+  function playMenuMusic() {
+    stopOpeningSfx();
+    playEl(menuMusic);
+  }
+  function stopMenuMusic() {
+    if (menuMusic) menuMusic.pause();
   }
   function setHint(on) {
     if (somHint) somHint.hidden = !on;
+  }
+  function syncUninstall() {
+    if (!uninstallBtn) return;
+    uninstallBtn.hidden = document.documentElement.dataset.installed !== '1';
   }
   function liberarSom() {
     somLiberado = true;
@@ -44,11 +63,11 @@
       if (p && p.catch) {
         p.catch(function () {
           intro.muted = true;
-          playAmbience();
+          if (!opened && intro && !boot.hidden) playOpeningSfx();
         });
       }
     } else if (opened) {
-      playAmbience();
+      playMenuMusic();
     }
   }
 
@@ -60,9 +79,10 @@
     play.hidden = true;
     try { intro.pause(); } catch (e) {}
     intro.muted = true;
-    ambienceWanted = true;
-    if (somLiberado) playAmbience();
-    else setHint(false);
+    stopOpeningSfx();
+    setHint(false);
+    syncUninstall();
+    if (somLiberado) playMenuMusic();
   }
 
   intro.addEventListener('ended', function () {
@@ -107,13 +127,12 @@
     frame.src = 'about:blank';
     play.hidden = true;
     menu.hidden = false;
-    ambienceWanted = true;
-    playAmbience();
+    playMenuMusic();
   }
 
   function abrir(id) {
-    ambienceWanted = false;
-    stopAmbience();
+    stopMenuMusic();
+    stopOpeningSfx();
     menu.hidden = true;
     play.hidden = false;
     frame.src = 'games/' + id + '/';

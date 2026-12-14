@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var CACHE_SHELL = 'hecior-arcade-v2';
+  var CACHE_SHELL = 'hecior-arcade-v3';
   var CACHE_GAMES = 'hecior-games-v1';
   var overlay = document.getElementById('pack');
   var msg = document.getElementById('pack-msg');
@@ -9,7 +9,14 @@
   var detail = document.getElementById('pack-detail');
   var errEl = document.getElementById('pack-error');
   var retry = document.getElementById('pack-retry');
+  var installBtn = document.getElementById('pack-install');
+  var confirmBox = document.getElementById('pack-confirm');
+  var confirmText = document.getElementById('pack-confirm-text');
+  var confirmYes = document.getElementById('pack-confirm-yes');
+  var confirmNo = document.getElementById('pack-confirm-no');
+  var uninstallBtn = document.getElementById('uninstall');
   var KEY = 'heciorPack';
+  var pendingPack = null;
 
   function fmt(n) {
     if (n >= 1073741824) return (n / 1073741824).toFixed(1).replace('.', ',') + ' GB';
@@ -23,7 +30,33 @@
     errEl.hidden = false;
     errEl.textContent = text;
     retry.hidden = false;
+    bar.hidden = true;
+    installBtn.hidden = true;
+    confirmBox.hidden = true;
     msg.textContent = 'Não foi possível instalar';
+  }
+
+  function showOffer(pack) {
+    pendingPack = pack;
+    overlay.hidden = false;
+    overlay.classList.remove('pack-fail');
+    errEl.hidden = true;
+    retry.hidden = true;
+    bar.hidden = true;
+    bar.value = 0;
+    confirmBox.hidden = true;
+    installBtn.hidden = false;
+    installBtn.textContent = 'Instalar (' + fmt(pack.bytes) + ')';
+    msg.textContent = 'Instalar os jogos neste aparelho';
+    detail.textContent = fmt(pack.bytes) + ' no total';
+  }
+
+  function showConfirm(pack) {
+    installBtn.hidden = true;
+    confirmBox.hidden = false;
+    confirmText.textContent =
+      'Copiar todos os jogos para este aparelho? São ' + fmt(pack.bytes) +
+      '. Precisa de internet nesta primeira vez.';
   }
 
   function setProgress(done, total, label) {
@@ -143,6 +176,9 @@
     overlay.hidden = false;
     errEl.hidden = true;
     retry.hidden = true;
+    installBtn.hidden = true;
+    confirmBox.hidden = true;
+    bar.hidden = false;
     overlay.classList.remove('pack-fail');
     msg.textContent = 'Verificando espaço neste aparelho…';
     bar.value = 0;
@@ -213,21 +249,36 @@
         if (navigator.storage && navigator.storage.persist) {
           navigator.storage.persist().catch(function () {});
         }
-        ready();
+        ready(true);
       });
     });
   }
 
-  function ready() {
+  function ready(installed) {
     overlay.hidden = true;
     document.documentElement.dataset.pack = 'ready';
+    if (installed) document.documentElement.dataset.installed = '1';
+    else delete document.documentElement.dataset.installed;
+    if (uninstallBtn) uninstallBtn.hidden = !installed;
     document.dispatchEvent(new Event('hecior-ready'));
+  }
+
+  function uninstall() {
+    if (!window.confirm('Apagar os jogos copiados neste aparelho?')) return;
+    Promise.all([
+      caches.delete(CACHE_SHELL),
+      caches.delete(CACHE_GAMES)
+    ]).then(function () {
+      try { localStorage.removeItem(KEY); } catch (e) {}
+      delete document.documentElement.dataset.installed;
+      location.reload();
+    });
   }
 
   function start() {
     var host = location.hostname;
-    if (host === '127.0.0.1' || host === 'localhost') {
-      ready();
+    if ((host === '127.0.0.1' || host === 'localhost') && location.search.indexOf('instalar') < 0) {
+      ready(false);
       return;
     }
     fetch('pack.json', { cache: 'no-store' }).then(function (r) {
@@ -235,8 +286,8 @@
       return r.json();
     }).then(function (pack) {
       return alreadyInstalled(pack).then(function (yes) {
-        if (yes) { ready(); return; }
-        return install(pack);
+        if (yes) { ready(true); return; }
+        showOffer(pack);
       });
     }).catch(function (err) {
       if (err && err.handled) return;
@@ -244,9 +295,22 @@
     });
   }
 
+  installBtn.addEventListener('click', function () {
+    if (pendingPack) showConfirm(pendingPack);
+  });
+  confirmYes.addEventListener('click', function () {
+    if (pendingPack) install(pendingPack);
+  });
+  confirmNo.addEventListener('click', function () {
+    confirmBox.hidden = true;
+    installBtn.hidden = false;
+  });
   retry.addEventListener('click', function () {
     start();
   });
+  if (uninstallBtn) {
+    uninstallBtn.addEventListener('click', uninstall);
+  }
 
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').finally(start);

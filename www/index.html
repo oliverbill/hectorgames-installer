@@ -17,8 +17,16 @@
 <body>
   <div id="pack">
     <img class="pack-logo" src="logo.png" alt="Hecior games" width="480" height="185">
-    <p id="pack-msg">Preparando a cópia dos jogos neste aparelho…</p>
-    <progress id="pack-bar" max="100" value="0"></progress>
+    <p id="pack-msg">Instalar os jogos neste aparelho</p>
+    <button type="button" id="pack-install" hidden>Instalar</button>
+    <div id="pack-confirm" hidden>
+      <p id="pack-confirm-text"></p>
+      <div class="pack-confirm-actions">
+        <button type="button" id="pack-confirm-yes">Sim, copiar</button>
+        <button type="button" id="pack-confirm-no">Cancelar</button>
+      </div>
+    </div>
+    <progress id="pack-bar" max="100" value="0" hidden></progress>
     <p id="pack-detail"></p>
     <p id="pack-error" hidden></p>
     <button type="button" id="pack-retry" hidden>Tentar de novo</button>
@@ -34,12 +42,14 @@
 
   <audio id="sfx-agua" src="audio/agua-despejando.mp3" loop preload="auto"></audio>
   <audio id="sfx-fogo" src="audio/fogo-queimando.mp3" loop preload="auto"></audio>
+  <audio id="menu-music" src="audio/forro-do-esgotao.mp3" loop preload="auto"></audio>
 
   <div id="menu" hidden>
     <header>
       <img class="logo" src="logo.gif" alt="Hecior games" width="720" height="278">
     </header>
     <div id="grid" class="grid"></div>
+    <button type="button" id="uninstall" hidden>Desinstalar</button>
     <div id="qr-panel" class="qr-panel">
       <img id="qr" src="qr.png" alt="QR code do arcade" width="168" height="168">
       <p>Aponta a câmara do celular ou do tablet. O aparelho copia os jogos para lá e não precisa deste Mac.</p>
