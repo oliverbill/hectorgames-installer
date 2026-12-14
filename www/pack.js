@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var CACHE_SHELL = 'hecior-arcade-v3';
+  var CACHE_SHELL = 'hecior-arcade-v4';
   var CACHE_GAMES = 'hecior-games-v1';
   var overlay = document.getElementById('pack');
   var msg = document.getElementById('pack-msg');
@@ -249,16 +249,18 @@
         if (navigator.storage && navigator.storage.persist) {
           navigator.storage.persist().catch(function () {});
         }
-        ready(true);
+        ready(true, true);
       });
     });
   }
 
-  function ready(installed) {
+  function ready(installed, justCopied) {
     overlay.hidden = true;
     document.documentElement.dataset.pack = 'ready';
     if (installed) document.documentElement.dataset.installed = '1';
     else delete document.documentElement.dataset.installed;
+    if (justCopied) document.documentElement.dataset.justInstalled = '1';
+    else delete document.documentElement.dataset.justInstalled;
     if (uninstallBtn) uninstallBtn.hidden = !installed;
     document.dispatchEvent(new Event('hecior-ready'));
   }

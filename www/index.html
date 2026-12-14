@@ -10,7 +10,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Hecior games">
 <link rel="icon" href="icon.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=hg">
+<link rel="apple-touch-icon" sizes="167x167" href="icons/app-180.png?v=hg">
+<link rel="apple-touch-icon" sizes="152x152" href="icons/app-180.png?v=hg">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="menu.css">
 </head>
@@ -56,15 +58,17 @@
       <code id="lan-url"></code>
     </div>
     <div id="install-panel" class="install-panel" hidden>
+      <img class="home-icon-preview" src="icons/app-180.png?v=hg" alt="ícone Hecior games" width="72" height="72">
       <button type="button" id="install">Adicionar à tela inicial</button>
-      <p class="install-hint">Fica como app, com o joystick do logo.</p>
+      <p class="install-hint">Depois de instalar, o app fica na tela inicial com este ícone.</p>
     </div>
     <p id="status" class="status"></p>
   </div>
 
   <div id="ios-help" class="ios-help" hidden>
     <div class="ios-card">
-      <p>Para copiar o arcade para a tela inicial:</p>
+      <img class="home-icon-preview" src="icons/app-180.png?v=hg" alt="ícone Hecior games" width="96" height="96">
+      <p>Para o ícone aparecer na tela inicial:</p>
       <ol>
         <li>Toca em <b>Compartilhar</b> <span class="ios-share" aria-hidden="true">□↑</span> na barra do Safari</li>
         <li>Escolhe <b>Adicionar à Tela de Início</b></li>

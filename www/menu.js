@@ -95,7 +95,20 @@
     if (p && p.catch) p.catch(function () {});
   });
 
+  var qrPanel = document.getElementById('qr-panel');
+  var installPanel = document.getElementById('install-panel');
+  var installBtn = document.getElementById('install');
+  var iosHelp = document.getElementById('ios-help');
+  var standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  var mobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+  var deferredPrompt = null;
+  var waitingHome = false;
   function beginArcade() {
+    if (!standalone && document.documentElement.dataset.justInstalled === '1' && !waitingHome) {
+      waitingHome = true;
+      iosHelp.hidden = false;
+      return;
+    }
     boot.hidden = false;
     setHint(!somLiberado);
     if (somLiberado) intro.muted = false;
@@ -158,14 +171,6 @@
     });
   });
 
-  var qrPanel = document.getElementById('qr-panel');
-  var installPanel = document.getElementById('install-panel');
-  var installBtn = document.getElementById('install');
-  var iosHelp = document.getElementById('ios-help');
-  var standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-  var mobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
-  var deferredPrompt = null;
-
   if (standalone) {
     qrPanel.hidden = true;
     installPanel.hidden = true;
@@ -199,6 +204,11 @@
   });
   document.getElementById('ios-ok').addEventListener('click', function () {
     iosHelp.hidden = true;
+    if (waitingHome) {
+      waitingHome = false;
+      delete document.documentElement.dataset.justInstalled;
+      beginArcade();
+    }
   });
 
   fetch('status.json', { cache: 'no-store' }).then(function (r) {

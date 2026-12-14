@@ -7,7 +7,7 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#f7fbff",
+  "background_color": "#ffffff",
   "theme_color": "#7ec8e8",
   "icons": [
     {
@@ -23,7 +23,13 @@
       "purpose": "any"
     },
     {
-      "src": "icons/app-512.png",
+      "src": "icons/app-1024.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/app-512-maskable.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
