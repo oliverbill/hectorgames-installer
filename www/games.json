@@ -10,16 +10,6 @@
     "local": "/Users/william/vscode-projects/hector-thebrave-rpg-game"
   },
   {
-    "id": "minehector",
-    "title": "MineHector",
-    "blurb": "Mundo voxel no navegador",
-    "icon": "icons/minehector.png",
-    "accent": "#5aaf3a",
-    "repo": "oliverbill/minehector",
-    "pages": "https://oliverbill.github.io/minehector/",
-    "local": "/Users/william/vscode-projects/minehector"
-  },
-  {
     "id": "mongo-drongo-runner-game",
     "title": "Mongo & Drongo",
     "blurb": "Corrida maluca",
