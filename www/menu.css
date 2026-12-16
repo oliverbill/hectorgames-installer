@@ -181,15 +181,26 @@ html[data-skip-pack] #pack { display: none !important; }
   font: 700 15px/1 "Trebuchet MS", sans-serif;
   padding: 12px 20px; border-radius: 999px;
 }
-#uninstall {
-  display: block;
+.menu-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
   margin: 18px auto 0;
+}
+.menu-actions[hidden] { display: none !important; }
+#update {
+  appearance: none; border: 0; cursor: pointer;
+  background: #16324a; color: #fff;
+  font: 700 15px/1 "Trebuchet MS", sans-serif;
+  padding: 12px 22px; border-radius: 999px;
+}
+#uninstall {
   appearance: none; border: 0; cursor: pointer;
   background: #c62828; color: #fff;
   font: 700 15px/1 "Trebuchet MS", sans-serif;
   padding: 12px 22px; border-radius: 999px;
 }
-#uninstall[hidden] { display: none !important; }
 #skip {
   right: 24px; bottom: 24px;
   background: rgba(22,50,74,0.75); color: #fff;

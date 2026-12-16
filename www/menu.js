@@ -51,8 +51,12 @@
     if (somHint) somHint.hidden = !on;
   }
   function syncUninstall() {
-    if (!uninstallBtn) return;
-    uninstallBtn.hidden = document.documentElement.dataset.installed !== '1';
+    var on = document.documentElement.dataset.installed === '1';
+    var actions = document.getElementById('menu-actions');
+    if (actions) actions.hidden = !on;
+    if (uninstallBtn) uninstallBtn.hidden = !on;
+    var updateBtn = document.getElementById('update');
+    if (updateBtn) updateBtn.hidden = !on;
   }
   function liberarSom() {
     somLiberado = true;

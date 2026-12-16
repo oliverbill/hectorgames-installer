@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var CACHE_SHELL = 'hecior-arcade-v8';
+  var CACHE_SHELL = 'hecior-arcade-v9';
   var CACHE_GAMES = 'hecior-games-v1';
   var overlay = document.getElementById('pack');
   var msg = document.getElementById('pack-msg');
@@ -15,6 +15,9 @@
   var confirmYes = document.getElementById('pack-confirm-yes');
   var confirmNo = document.getElementById('pack-confirm-no');
   var uninstallBtn = document.getElementById('uninstall');
+  var updateBtn = document.getElementById('update');
+  var menuActions = document.getElementById('menu-actions');
+  var lastAction = 'install';
   var lockForm = document.getElementById('pack-lock');
   var pinInput = document.getElementById('pack-pin');
   var lockError = document.getElementById('pack-lock-error');
@@ -79,7 +82,7 @@
     confirmBox.hidden = true;
     if (lockForm) lockForm.hidden = true;
     hideHome();
-    msg.textContent = 'Não foi possível instalar';
+    msg.textContent = lastAction === 'update' ? 'Não foi possível atualizar' : 'Não foi possível instalar';
   }
 
   function unlocked() {
@@ -246,7 +249,42 @@
     }).then(function (hit) { return !!hit; });
   }
 
-  function install(pack) {
+  function bust(url, token) {
+    if (!token) return url;
+    return url + (url.indexOf('?') >= 0 ? '&' : '?') + 't=' + token;
+  }
+
+  function packItems(pack, token) {
+    var items = [];
+    pack.shell.files.forEach(function (f) {
+      var dest = new URL(f.path, location.href).href;
+      items.push({
+        src: bust(dest, token),
+        dest: dest,
+        bytes: f.bytes,
+        label: f.path
+      });
+    });
+    pack.games.forEach(function (g) {
+      g.files.forEach(function (f) {
+        var dest = destUrl(g.id, f.path);
+        var item = {
+          src: bust(sourceUrl(pack, g.id, f.path), token),
+          dest: dest,
+          bytes: f.bytes,
+          label: g.title
+        };
+        if (f.path === 'index.html') {
+          item.alias = new URL('games/' + g.id + '/', location.href).href;
+        }
+        items.push(item);
+      });
+    });
+    return items;
+  }
+
+  function applyPack(pack, mode) {
+    lastAction = mode;
     overlay.hidden = false;
     errEl.hidden = true;
     retry.hidden = true;
@@ -256,12 +294,15 @@
     hideHome();
     bar.hidden = false;
     overlay.classList.remove('pack-fail');
-    msg.textContent = 'Verificando espaço neste aparelho…';
+    msg.textContent = mode === 'update'
+      ? 'A atualizar os jogos. O progresso fica neste aparelho…'
+      : 'Verificando espaço neste aparelho…';
     bar.value = 0;
     detail.textContent = 'precisa de ' + fmt(pack.bytes);
 
     var overhead = Math.ceil(pack.bytes * 0.15) + 8 * 1024 * 1024;
     var need = pack.bytes + overhead;
+    var token = mode === 'update' ? String(Date.now()) : '';
 
     return persistStore().then(function () {
       return checkSpace(need);
@@ -270,31 +311,10 @@
         fail(spaceError(need, sp.free));
         return;
       }
-      msg.textContent = 'Copiando os jogos para este aparelho…';
-      var items = [];
-      pack.shell.files.forEach(function (f) {
-        items.push({
-          src: new URL(f.path, location.href).href,
-          dest: new URL(f.path, location.href).href,
-          bytes: f.bytes,
-          label: f.path
-        });
-      });
-      pack.games.forEach(function (g) {
-        g.files.forEach(function (f) {
-          var item = {
-            src: sourceUrl(pack, g.id, f.path),
-            dest: destUrl(g.id, f.path),
-            bytes: f.bytes,
-            label: g.title
-          };
-          if (f.path === 'index.html') {
-            item.alias = new URL('games/' + g.id + '/', location.href).href;
-          }
-          items.push(item);
-        });
-      });
-
+      msg.textContent = mode === 'update'
+        ? 'A baixar a última versão dos jogos…'
+        : 'Copiando os jogos para este aparelho…';
+      var items = packItems(pack, token);
       return caches.open(CACHE_SHELL).then(function (shellCache) {
         return caches.open(CACHE_GAMES).then(function (gameCache) {
           var total = items.reduce(function (s, it) { return s + (it.bytes || 0); }, 0);
@@ -316,7 +336,11 @@
               );
               return Promise.reject({ handled: true });
             }
-            fail('A cópia falhou: ' + (err && err.message ? err.message : err) + '\nPrecisa de internet nesta primeira vez.');
+            fail(
+              (mode === 'update' ? 'A atualização falhou: ' : 'A cópia falhou: ') +
+              (err && err.message ? err.message : err) +
+              '\nPrecisa de internet.'
+            );
             return Promise.reject({ handled: true });
           });
         });
@@ -325,8 +349,44 @@
         if (navigator.storage && navigator.storage.persist) {
           navigator.storage.persist().catch(function () {});
         }
+        if (mode === 'update') {
+          msg.textContent = 'Jogos atualizados. O progresso ficou neste aparelho.';
+          detail.textContent = '';
+          bar.hidden = true;
+          setTimeout(function () { location.reload(); }, 900);
+          return;
+        }
         finishCopy();
       });
+    });
+  }
+
+  function install(pack) {
+    return applyPack(pack, 'install');
+  }
+
+  function runUpdate() {
+    lastAction = 'update';
+    overlay.hidden = false;
+    errEl.hidden = true;
+    retry.hidden = true;
+    installBtn.hidden = true;
+    confirmBox.hidden = true;
+    if (lockForm) lockForm.hidden = true;
+    hideHome();
+    bar.hidden = true;
+    overlay.classList.remove('pack-fail');
+    msg.textContent = 'A procurar a última versão…';
+    detail.textContent = '';
+    return fetch('pack.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) {
+      if (!r.ok) throw new Error('pack.json ' + r.status);
+      return r.json();
+    }).then(function (pack) {
+      pendingPack = pack;
+      return applyPack(pack, 'update');
+    }).catch(function (err) {
+      if (err && err.handled) return;
+      fail('Não consegui ler a lista de jogos. Liga a internet e tenta de novo.');
     });
   }
 
@@ -406,6 +466,8 @@
     if (justCopied) document.documentElement.dataset.justInstalled = '1';
     else delete document.documentElement.dataset.justInstalled;
     if (uninstallBtn) uninstallBtn.hidden = !installed;
+    if (updateBtn) updateBtn.hidden = !installed;
+    if (menuActions) menuActions.hidden = !installed;
     document.dispatchEvent(new Event('hecior-ready'));
   }
 
@@ -430,6 +492,8 @@
     delete document.documentElement.dataset.justInstalled;
     delete document.documentElement.dataset.pack;
     if (uninstallBtn) uninstallBtn.hidden = true;
+    if (updateBtn) updateBtn.hidden = true;
+    if (menuActions) menuActions.hidden = true;
     return Promise.all(jobs);
   }
 
@@ -587,8 +651,15 @@
     installBtn.hidden = false;
   });
   retry.addEventListener('click', function () {
-    start();
+    if (lastAction === 'update') runUpdate();
+    else start();
   });
+  if (updateBtn) {
+    updateBtn.addEventListener('click', function () {
+      if (!window.confirm('Baixar a última versão de todos os jogos? O teu progresso fica neste aparelho.')) return;
+      runUpdate();
+    });
+  }
   if (uninstallBtn) {
     uninstallBtn.addEventListener('click', uninstall);
   }

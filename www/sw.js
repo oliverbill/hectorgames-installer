@@ -1,5 +1,5 @@
 /* Cache-first: o arcade e os jogos ficam neste aparelho depois da 1.ª cópia. */
-const CACHE_SHELL = 'hecior-arcade-v8';
+const CACHE_SHELL = 'hecior-arcade-v9';
 const CACHE_GAMES = 'hecior-games-v1';
 const PAGES = 'https://oliverbill.github.io';
 const SHELL = [
@@ -39,7 +39,13 @@ self.addEventListener('activate', function (e) {
       return Promise.all(keys.filter(function (k) { return keep.indexOf(k) === -1; }).map(function (k) {
         return caches.delete(k);
       }));
-    }).then(function () { return self.clients.claim(); })
+    }).then(function () { return self.clients.claim(); }).then(function () {
+      return self.clients.matchAll({ type: 'window' }).then(function (list) {
+        return Promise.all(list.map(function (c) {
+          return c.navigate ? c.navigate(c.url) : Promise.resolve();
+        }));
+      });
+    })
   );
 });
 
@@ -63,10 +69,27 @@ function lookup(request) {
   });
 }
 
+function bypassCache(request) {
+  var mode = request.cache;
+  if (mode === 'no-store' || mode === 'reload' || mode === 'no-cache') return true;
+  try {
+    return new URL(request.url).searchParams.has('t');
+  } catch (err) {
+    return false;
+  }
+}
+
 self.addEventListener('fetch', function (e) {
   if (e.request.method !== 'GET') return;
   var url = new URL(e.request.url);
   if (url.origin !== self.location.origin) return;
+
+  if (bypassCache(e.request)) {
+    e.respondWith(
+      fetch(e.request).catch(function () { return lookup(e.request); })
+    );
+    return;
+  }
 
   e.respondWith(
     lookup(e.request).then(function (hit) {
