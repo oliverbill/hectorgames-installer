@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var CACHE_SHELL = 'hecior-arcade-v5';
+  var CACHE_SHELL = 'hecior-arcade-v6';
   var CACHE_GAMES = 'hecior-games-v1';
   var overlay = document.getElementById('pack');
   var msg = document.getElementById('pack-msg');
@@ -63,7 +63,7 @@
     lockForm.hidden = false;
     lockError.hidden = true;
     pinInput.value = '';
-    msg.textContent = 'Digite a senha para instalar neste aparelho';
+    msg.textContent = 'Digite a senha para abrir';
     detail.textContent = '';
     setTimeout(function () {
       try { pinInput.focus(); } catch (e) {}
@@ -310,21 +310,28 @@
     });
   }
 
+  function proceed(pack) {
+    return alreadyInstalled(pack).then(function (yes) {
+      if (yes) ready(true);
+      else showOffer(pack);
+    });
+  }
+
   function start() {
     var host = location.hostname;
     if ((host === '127.0.0.1' || host === 'localhost') && location.search.indexOf('instalar') < 0) {
       ready(false);
       return;
     }
+    if (!unlocked()) showLock(null);
     fetch('pack.json', { cache: 'no-store' }).then(function (r) {
       if (!r.ok) throw new Error('pack.json ' + r.status);
       return r.json();
     }).then(function (pack) {
-      return alreadyInstalled(pack).then(function (yes) {
-        if (yes) { ready(true); return; }
-        if (unlocked()) showOffer(pack);
-        else showLock(pack);
-      });
+      pendingPack = pack;
+      if (unlocked()) return proceed(pack);
+      if (lockForm && !lockForm.hidden) return;
+      showLock(pack);
     }).catch(function (err) {
       if (err && err.handled) return;
       fail('Não consegui ler a lista de jogos. Liga a internet e tenta de novo.');
@@ -339,7 +346,11 @@
         markUnlocked();
         lockError.hidden = true;
         pinInput.value = '';
-        if (pendingPack) showOffer(pendingPack);
+        if (pendingPack) proceed(pendingPack);
+        else {
+          msg.textContent = 'A abrir…';
+          lockForm.hidden = true;
+        }
         return;
       }
       lockError.hidden = false;

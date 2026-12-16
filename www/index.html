@@ -15,12 +15,21 @@
 <link rel="apple-touch-icon" sizes="152x152" href="icons/app-180.png?v=hg">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="menu.css">
+<script>
+(function () {
+  var host = location.hostname;
+  var local = host === '127.0.0.1' || host === 'localhost';
+  if (local && location.search.indexOf('instalar') < 0) {
+    document.documentElement.dataset.skipPack = '1';
+  }
+})();
+</script>
 </head>
 <body>
   <div id="pack">
     <img class="pack-logo" src="logo.png" alt="Hecior games" width="480" height="185">
-    <p id="pack-msg">Instalar os jogos neste aparelho</p>
-    <form id="pack-lock" hidden>
+    <p id="pack-msg">Digite a senha para abrir</p>
+    <form id="pack-lock">
       <label for="pack-pin">Senha</label>
       <input id="pack-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" enterkeyhint="done">
       <button type="submit" id="pack-unlock">Abrir</button>
