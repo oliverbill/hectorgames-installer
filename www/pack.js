@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var CACHE_SHELL = 'hecior-arcade-v7';
+  var CACHE_SHELL = 'hecior-arcade-v8';
   var CACHE_GAMES = 'hecior-games-v1';
   var overlay = document.getElementById('pack');
   var msg = document.getElementById('pack-msg');
@@ -29,6 +29,10 @@
   var homeChrome = document.getElementById('pack-home-chrome');
   var homeHint = document.getElementById('pack-home-hint');
   var homeSkip = document.getElementById('pack-home-skip');
+  var goneBox = document.getElementById('pack-gone');
+  var goneText = document.getElementById('pack-gone-text');
+  var goneSteps = document.getElementById('pack-gone-steps');
+  var goneClose = document.getElementById('pack-gone-close');
 
   function isStandalone() {
     return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
@@ -52,6 +56,7 @@
   }
   function hideHome() {
     if (homeBox) homeBox.hidden = true;
+    if (goneBox) goneBox.hidden = true;
   }
   function installEvent() {
     return window.__heciorInstall || null;
@@ -376,6 +381,7 @@
     installBtn.hidden = true;
     confirmBox.hidden = true;
     if (lockForm) lockForm.hidden = true;
+    if (goneBox) goneBox.hidden = true;
     homeBox.hidden = false;
     msg.textContent = 'Criar o ícone na tela inicial';
     detail.textContent = '';
@@ -403,16 +409,76 @@
     document.dispatchEvent(new Event('hecior-ready'));
   }
 
+  function wipeSite() {
+    var jobs = [];
+    if (window.caches && caches.keys) {
+      jobs.push(caches.keys().then(function (keys) {
+        return Promise.all(keys.map(function (k) { return caches.delete(k); }));
+      }));
+    }
+    if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+      jobs.push(navigator.serviceWorker.getRegistrations().then(function (regs) {
+        return Promise.all(regs.map(function (r) { return r.unregister(); }));
+      }));
+    }
+    try {
+      localStorage.removeItem(KEY);
+      localStorage.removeItem(UNLOCK_KEY);
+      localStorage.removeItem(HOME_KEY);
+    } catch (e) {}
+    delete document.documentElement.dataset.installed;
+    delete document.documentElement.dataset.justInstalled;
+    delete document.documentElement.dataset.pack;
+    if (uninstallBtn) uninstallBtn.hidden = true;
+    return Promise.all(jobs);
+  }
+
+  function showGone() {
+    var boot = document.getElementById('boot');
+    var menu = document.getElementById('menu');
+    var play = document.getElementById('play');
+    if (boot) boot.hidden = true;
+    if (menu) menu.hidden = true;
+    if (play) play.hidden = true;
+    overlay.hidden = false;
+    overlay.classList.remove('pack-fail');
+    errEl.hidden = true;
+    retry.hidden = true;
+    bar.hidden = true;
+    installBtn.hidden = true;
+    confirmBox.hidden = true;
+    if (lockForm) lockForm.hidden = true;
+    if (homeBox) homeBox.hidden = true;
+    goneBox.hidden = false;
+    msg.textContent = 'Tirar o ícone da tela inicial';
+    detail.textContent = '';
+    if (isStandalone() && isAndroid()) {
+      goneText.textContent = 'Os jogos foram apagados. Para tirar o ícone, confirma no menu desta janela:';
+      goneSteps.innerHTML =
+        '<li>Toca nos <b>três pontos</b> (⋮) no canto desta janela</li>' +
+        '<li>Escolhe <b>Desinstalar</b></li>' +
+        '<li>Confirma</li>';
+    } else if (isAndroid()) {
+      goneText.textContent = 'Os jogos foram apagados. Para tirar o ícone da tela inicial:';
+      goneSteps.innerHTML =
+        '<li>Segura o ícone <b>Hecior</b> na tela inicial</li>' +
+        '<li>Escolhe <b>Desinstalar</b></li>' +
+        '<li>Confirma</li>';
+    } else if (isIOS()) {
+      goneText.textContent = 'Os jogos foram apagados. Para tirar o ícone da tela inicial:';
+      goneSteps.innerHTML =
+        '<li>Segura o ícone <b>Hecior</b> na tela inicial</li>' +
+        '<li>Escolhe <b>Remover o App</b></li>' +
+        '<li>Confirma</li>';
+    } else {
+      goneText.textContent = 'Os jogos foram apagados neste aparelho.';
+      goneSteps.innerHTML = '';
+    }
+  }
+
   function uninstall() {
-    if (!window.confirm('Apagar os jogos copiados neste aparelho?')) return;
-    Promise.all([
-      caches.delete(CACHE_SHELL),
-      caches.delete(CACHE_GAMES)
-    ]).then(function () {
-      try { localStorage.removeItem(KEY); } catch (e) {}
-      delete document.documentElement.dataset.installed;
-      location.reload();
-    });
+    if (!window.confirm('Apagar os jogos neste aparelho? Depois mostramos como tirar o ícone da tela inicial.')) return;
+    wipeSite().then(showGone).catch(showGone);
   }
 
   function proceed(pack) {
@@ -482,6 +548,12 @@
     homeSkip.addEventListener('click', function () {
       markHomeDone();
       ready(true);
+    });
+  }
+  if (goneClose) {
+    goneClose.addEventListener('click', function () {
+      try { window.close(); } catch (e) {}
+      location.reload();
     });
   }
   if (lockForm) {

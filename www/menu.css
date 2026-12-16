@@ -126,11 +126,38 @@ html[data-skip-pack] #pack { display: none !important; }
   border-radius: 999px;
 }
 #pack-home-chrome[hidden] { display: none !important; }
-#pack-home-skip {
+#pack-home-skip, #pack-gone-close {
   appearance: none; border: 0; cursor: pointer;
   background: #d7e4ee; color: #16324a;
   font: 700 15px/1 "Trebuchet MS", sans-serif;
   padding: 12px 20px; border-radius: 999px;
+}
+#pack-gone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  max-width: 28em;
+}
+#pack-gone[hidden] { display: none !important; }
+#pack-gone-text {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.4;
+  color: #16324a;
+}
+#pack-gone-steps {
+  margin: 0;
+  padding-left: 20px;
+  text-align: left;
+  font-size: 15px;
+  line-height: 1.45;
+}
+#pack-gone-close {
+  background: #16324a;
+  color: #fff;
+  font-size: 17px;
+  padding: 14px 28px;
 }
 #pack-bar[hidden] { display: none !important; }
 #pack-confirm {

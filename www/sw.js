@@ -1,5 +1,5 @@
 /* Cache-first: o arcade e os jogos ficam neste aparelho depois da 1.ª cópia. */
-const CACHE_SHELL = 'hecior-arcade-v7';
+const CACHE_SHELL = 'hecior-arcade-v8';
 const CACHE_GAMES = 'hecior-games-v1';
 const PAGES = 'https://oliverbill.github.io';
 const SHELL = [
