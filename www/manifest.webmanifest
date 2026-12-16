@@ -1,5 +1,6 @@
 {
-  "id": "/",
+  "id": "/hectorgames-installer/",
+  "lang": "pt-BR",
   "name": "Hecior games",
   "short_name": "Hecior",
   "description": "Arcade dos jogos HTML do Heitor",

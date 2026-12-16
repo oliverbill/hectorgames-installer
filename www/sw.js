@@ -1,5 +1,5 @@
 /* Cache-first: o arcade e os jogos ficam neste aparelho depois da 1.ª cópia. */
-const CACHE_SHELL = 'hecior-arcade-v6';
+const CACHE_SHELL = 'hecior-arcade-v7';
 const CACHE_GAMES = 'hecior-games-v1';
 const PAGES = 'https://oliverbill.github.io';
 const SHELL = [
@@ -22,7 +22,11 @@ const SHELL = [
 
 self.addEventListener('install', function (e) {
   e.waitUntil(
-    caches.open(CACHE_SHELL).then(function (c) { return c.addAll(SHELL); }).then(function () {
+    caches.open(CACHE_SHELL).then(function (c) {
+      return Promise.all(SHELL.map(function (url) {
+        return c.add(url).catch(function () {});
+      }));
+    }).then(function () {
       return self.skipWaiting();
     })
   );

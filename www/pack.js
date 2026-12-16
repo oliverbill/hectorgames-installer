@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var CACHE_SHELL = 'hecior-arcade-v6';
+  var CACHE_SHELL = 'hecior-arcade-v7';
   var CACHE_GAMES = 'hecior-games-v1';
   var overlay = document.getElementById('pack');
   var msg = document.getElementById('pack-msg');
@@ -21,7 +21,41 @@
   var KEY = 'heciorPack';
   var UNLOCK_KEY = 'heciorUnlock';
   var PIN = '260683';
+  var HOME_KEY = 'heciorHome';
   var pendingPack = null;
+  var homeBox = document.getElementById('pack-home');
+  var homeText = document.getElementById('pack-home-text');
+  var homeAdd = document.getElementById('pack-home-add');
+  var homeChrome = document.getElementById('pack-home-chrome');
+  var homeHint = document.getElementById('pack-home-hint');
+  var homeSkip = document.getElementById('pack-home-skip');
+
+  function isStandalone() {
+    return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  }
+  function isIOS() {
+    return /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  }
+  function isAndroid() {
+    return /Android/i.test(navigator.userAgent);
+  }
+  function isWebView() {
+    var ua = navigator.userAgent || '';
+    return /; wv\)/.test(ua) || /\bWV\b/.test(ua);
+  }
+  function homeDone() {
+    try { return localStorage.getItem(HOME_KEY) === '1'; } catch (e) { return false; }
+  }
+  function markHomeDone() {
+    try { localStorage.setItem(HOME_KEY, '1'); } catch (e) {}
+  }
+  function hideHome() {
+    if (homeBox) homeBox.hidden = true;
+  }
+  function installEvent() {
+    return window.__heciorInstall || null;
+  }
 
   function fmt(n) {
     if (n >= 1073741824) return (n / 1073741824).toFixed(1).replace('.', ',') + ' GB';
@@ -39,6 +73,7 @@
     installBtn.hidden = true;
     confirmBox.hidden = true;
     if (lockForm) lockForm.hidden = true;
+    hideHome();
     msg.textContent = 'Não foi possível instalar';
   }
 
@@ -60,6 +95,7 @@
     bar.value = 0;
     confirmBox.hidden = true;
     installBtn.hidden = true;
+    hideHome();
     lockForm.hidden = false;
     lockError.hidden = true;
     pinInput.value = '';
@@ -80,6 +116,7 @@
     bar.value = 0;
     confirmBox.hidden = true;
     if (lockForm) lockForm.hidden = true;
+    hideHome();
     installBtn.hidden = false;
     installBtn.textContent = 'Instalar (' + fmt(pack.bytes) + ')';
     msg.textContent = 'Instalar os jogos neste aparelho';
@@ -211,6 +248,7 @@
     installBtn.hidden = true;
     confirmBox.hidden = true;
     if (lockForm) lockForm.hidden = true;
+    hideHome();
     bar.hidden = false;
     overlay.classList.remove('pack-fail');
     msg.textContent = 'Verificando espaço neste aparelho…';
@@ -282,9 +320,76 @@
         if (navigator.storage && navigator.storage.persist) {
           navigator.storage.persist().catch(function () {});
         }
-        ready(true, true);
+        finishCopy();
       });
     });
+  }
+
+  function paintHome() {
+    var ev = installEvent();
+    if (homeChrome) {
+      homeChrome.hidden = !(isAndroid() && isWebView());
+      homeChrome.href = 'intent://oliverbill.github.io/hectorgames-installer/#Intent;scheme=https;package=com.android.chrome;end';
+    }
+    if (isIOS()) {
+      if (homeAdd) homeAdd.hidden = true;
+      if (homeText) {
+        homeText.textContent =
+          'Os jogos já estão neste aparelho. No Safari: Compartilhar → Adicionar à Tela de Início → Hecior games.';
+      }
+      if (homeHint) homeHint.textContent = '';
+      return;
+    }
+    if (isAndroid() && isWebView()) {
+      if (homeAdd) homeAdd.hidden = true;
+      if (homeText) {
+        homeText.textContent =
+          'Este browser não cria o ícone. Abre no Chrome e toca em Adicionar à tela inicial.';
+      }
+      if (homeHint) homeHint.textContent = '';
+      return;
+    }
+    if (homeAdd) homeAdd.hidden = false;
+    if (ev) {
+      if (homeText) homeText.textContent = 'Os jogos já estão neste aparelho. Toca para criar o ícone na tela inicial.';
+      if (homeHint) homeHint.textContent = '';
+    } else {
+      if (homeText) homeText.textContent = 'Os jogos já estão neste aparelho. Toca para criar o ícone na tela inicial.';
+      if (homeHint) {
+        homeHint.textContent = isAndroid()
+          ? 'Se não abrir a janela: no Chrome toca em ⋮ e escolhe Instalar app.'
+          : '';
+      }
+    }
+  }
+
+  function showHomeStep() {
+    if (isStandalone() || homeDone()) {
+      ready(true);
+      return;
+    }
+    overlay.hidden = false;
+    overlay.classList.remove('pack-fail');
+    errEl.hidden = true;
+    retry.hidden = true;
+    bar.hidden = true;
+    installBtn.hidden = true;
+    confirmBox.hidden = true;
+    if (lockForm) lockForm.hidden = true;
+    homeBox.hidden = false;
+    msg.textContent = 'Criar o ícone na tela inicial';
+    detail.textContent = '';
+    paintHome();
+    var tries = 0;
+    var timer = setInterval(function () {
+      tries += 1;
+      paintHome();
+      if (installEvent() || tries >= 8) clearInterval(timer);
+    }, 500);
+  }
+
+  function finishCopy() {
+    showHomeStep();
   }
 
   function ready(installed, justCopied) {
@@ -312,8 +417,12 @@
 
   function proceed(pack) {
     return alreadyInstalled(pack).then(function (yes) {
-      if (yes) ready(true);
-      else showOffer(pack);
+      if (yes) {
+        if (!isStandalone() && !homeDone()) showHomeStep();
+        else ready(true);
+        return;
+      }
+      showOffer(pack);
     });
   }
 
@@ -338,6 +447,43 @@
     });
   }
 
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    window.__heciorInstall = e;
+    paintHome();
+  });
+  window.addEventListener('appinstalled', function () {
+    window.__heciorInstall = null;
+    markHomeDone();
+    ready(true);
+  });
+  if (homeAdd) {
+    homeAdd.addEventListener('click', function () {
+      var ev = installEvent();
+      if (!ev) {
+        paintHome();
+        return;
+      }
+      ev.prompt();
+      ev.userChoice.then(function (choice) {
+        window.__heciorInstall = null;
+        if (choice && choice.outcome === 'accepted') {
+          markHomeDone();
+          ready(true);
+        } else {
+          paintHome();
+        }
+      }).catch(function () {
+        paintHome();
+      });
+    });
+  }
+  if (homeSkip) {
+    homeSkip.addEventListener('click', function () {
+      markHomeDone();
+      ready(true);
+    });
+  }
   if (lockForm) {
     lockForm.addEventListener('submit', function (e) {
       e.preventDefault();
@@ -376,7 +522,7 @@
   }
 
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js').finally(start);
+    navigator.serviceWorker.register('sw.js', { scope: './' }).finally(start);
   } else {
     fail('Este browser não guarda apps HTML. Abre no Safari ou no Chrome.');
   }

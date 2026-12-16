@@ -103,8 +103,22 @@
   var mobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
   var deferredPrompt = null;
   var waitingHome = false;
+  var isiOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var isAndroid = /Android/i.test(navigator.userAgent);
+  function fillAndroidHelp() {
+    var title = document.getElementById('home-help-title');
+    var steps = document.getElementById('home-help-steps');
+    if (title) title.textContent = 'Para o ícone aparecer na tela inicial:';
+    if (steps) {
+      steps.innerHTML =
+        '<li>No Chrome, toca nos <b>três pontos</b> (⋮) no canto</li>' +
+        '<li>Escolhe <b>Instalar app</b> ou <b>Adicionar à tela inicial</b></li>' +
+        '<li>Confirma o nome <b>Hecior games</b></li>';
+    }
+  }
   function beginArcade() {
-    if (!standalone && document.documentElement.dataset.justInstalled === '1' && !waitingHome) {
+    if (!standalone && document.documentElement.dataset.justInstalled === '1' && !waitingHome && isiOS) {
       waitingHome = true;
       iosHelp.hidden = false;
       return;
@@ -188,6 +202,7 @@
   window.addEventListener('beforeinstallprompt', function (e) {
     e.preventDefault();
     deferredPrompt = e;
+    window.__heciorInstall = e;
     if (!standalone) {
       installPanel.hidden = false;
       if (mobile) qrPanel.hidden = true;
@@ -195,11 +210,16 @@
   });
 
   installBtn.addEventListener('click', function () {
-    if (deferredPrompt) {
-      deferredPrompt.prompt();
-      deferredPrompt.userChoice.finally(function () { deferredPrompt = null; });
+    var ev = deferredPrompt || window.__heciorInstall;
+    if (ev) {
+      ev.prompt();
+      ev.userChoice.finally(function () {
+        deferredPrompt = null;
+        window.__heciorInstall = null;
+      });
       return;
     }
+    if (isAndroid) fillAndroidHelp();
     iosHelp.hidden = false;
   });
   document.getElementById('ios-ok').addEventListener('click', function () {

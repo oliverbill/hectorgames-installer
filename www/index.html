@@ -47,6 +47,14 @@
     <p id="pack-detail"></p>
     <p id="pack-error" hidden></p>
     <button type="button" id="pack-retry" hidden>Tentar de novo</button>
+    <div id="pack-home" hidden>
+      <img class="home-icon-preview" src="icons/app-180.png?v=hg" alt="ícone Hecior games" width="96" height="96">
+      <p id="pack-home-text">Os jogos já estão neste aparelho. Toca para criar o ícone na tela inicial.</p>
+      <button type="button" id="pack-home-add">Adicionar à tela inicial</button>
+      <a id="pack-home-chrome" hidden>Abrir no Chrome</a>
+      <p id="pack-home-hint" class="install-hint"></p>
+      <button type="button" id="pack-home-skip">Agora não</button>
+    </div>
   </div>
 
   <div id="boot" hidden>
@@ -83,8 +91,8 @@
   <div id="ios-help" class="ios-help" hidden>
     <div class="ios-card">
       <img class="home-icon-preview" src="icons/app-180.png?v=hg" alt="ícone Hecior games" width="96" height="96">
-      <p>Para o ícone aparecer na tela inicial:</p>
-      <ol>
+      <p id="home-help-title">Para o ícone aparecer na tela inicial:</p>
+      <ol id="home-help-steps">
         <li>Toca em <b>Compartilhar</b> <span class="ios-share" aria-hidden="true">□↑</span> na barra do Safari</li>
         <li>Escolhe <b>Adicionar à Tela de Início</b></li>
         <li>Confirma o nome <b>Hecior games</b></li>
