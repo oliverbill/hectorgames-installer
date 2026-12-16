@@ -20,6 +20,12 @@
   <div id="pack">
     <img class="pack-logo" src="logo.png" alt="Hecior games" width="480" height="185">
     <p id="pack-msg">Instalar os jogos neste aparelho</p>
+    <form id="pack-lock" hidden>
+      <label for="pack-pin">Senha</label>
+      <input id="pack-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" enterkeyhint="done">
+      <button type="submit" id="pack-unlock">Abrir</button>
+      <p id="pack-lock-error" hidden>Senha errada</p>
+    </form>
     <button type="button" id="pack-install" hidden>Instalar</button>
     <div id="pack-confirm" hidden>
       <p id="pack-confirm-text"></p>
@@ -54,7 +60,7 @@
     <button type="button" id="uninstall" hidden>Desinstalar</button>
     <div id="qr-panel" class="qr-panel">
       <img id="qr" src="qr.png" alt="QR code do arcade" width="168" height="168">
-      <p>Aponta a câmara do celular ou do tablet. O aparelho copia os jogos para lá e não precisa deste Mac.</p>
+      <p>Aponta a câmara do celular ou do tablet. O aparelho abre o instalador no GitHub e baixa os jogos de lá.</p>
       <code id="lan-url"></code>
     </div>
     <div id="install-panel" class="install-panel" hidden>

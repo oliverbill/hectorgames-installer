@@ -13,7 +13,15 @@ Tudo corre em `127.0.0.1` — o arcade e cada jogo.
 
 Repo: [github.com/oliverbill/hectorgames-installer](https://github.com/oliverbill/hectorgames-installer)
 
-## Instalar
+## Instalar no celular ou tablet
+
+Aponta a câmara para o QR. Abre o instalador no GitHub Pages; o aparelho baixa os jogos de lá (não usa cópia local nem este Mac).
+
+[https://oliverbill.github.io/hectorgames-installer/](https://oliverbill.github.io/hectorgames-installer/)
+
+![QR do instalador](www/qr.png)
+
+## Instalar no Mac
 
 ```bash
 git clone https://github.com/oliverbill/hectorgames-installer.git

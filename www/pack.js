@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var CACHE_SHELL = 'hecior-arcade-v4';
+  var CACHE_SHELL = 'hecior-arcade-v5';
   var CACHE_GAMES = 'hecior-games-v1';
   var overlay = document.getElementById('pack');
   var msg = document.getElementById('pack-msg');
@@ -15,7 +15,12 @@
   var confirmYes = document.getElementById('pack-confirm-yes');
   var confirmNo = document.getElementById('pack-confirm-no');
   var uninstallBtn = document.getElementById('uninstall');
+  var lockForm = document.getElementById('pack-lock');
+  var pinInput = document.getElementById('pack-pin');
+  var lockError = document.getElementById('pack-lock-error');
   var KEY = 'heciorPack';
+  var UNLOCK_KEY = 'heciorUnlock';
+  var PIN = '260683';
   var pendingPack = null;
 
   function fmt(n) {
@@ -33,7 +38,36 @@
     bar.hidden = true;
     installBtn.hidden = true;
     confirmBox.hidden = true;
+    if (lockForm) lockForm.hidden = true;
     msg.textContent = 'Não foi possível instalar';
+  }
+
+  function unlocked() {
+    try { return sessionStorage.getItem(UNLOCK_KEY) === '1'; } catch (e) { return false; }
+  }
+
+  function markUnlocked() {
+    try { sessionStorage.setItem(UNLOCK_KEY, '1'); } catch (e) {}
+  }
+
+  function showLock(pack) {
+    pendingPack = pack;
+    overlay.hidden = false;
+    overlay.classList.remove('pack-fail');
+    errEl.hidden = true;
+    retry.hidden = true;
+    bar.hidden = true;
+    bar.value = 0;
+    confirmBox.hidden = true;
+    installBtn.hidden = true;
+    lockForm.hidden = false;
+    lockError.hidden = true;
+    pinInput.value = '';
+    msg.textContent = 'Digite a senha para instalar neste aparelho';
+    detail.textContent = '';
+    setTimeout(function () {
+      try { pinInput.focus(); } catch (e) {}
+    }, 50);
   }
 
   function showOffer(pack) {
@@ -45,6 +79,7 @@
     bar.hidden = true;
     bar.value = 0;
     confirmBox.hidden = true;
+    if (lockForm) lockForm.hidden = true;
     installBtn.hidden = false;
     installBtn.textContent = 'Instalar (' + fmt(pack.bytes) + ')';
     msg.textContent = 'Instalar os jogos neste aparelho';
@@ -55,7 +90,7 @@
     installBtn.hidden = true;
     confirmBox.hidden = false;
     confirmText.textContent =
-      'Copiar todos os jogos para este aparelho? São ' + fmt(pack.bytes) +
+      'Baixar todos os jogos do GitHub para este aparelho? São ' + fmt(pack.bytes) +
       '. Precisa de internet nesta primeira vez.';
   }
 
@@ -71,11 +106,8 @@
   }
 
   function sourceUrl(pack, gameId, file) {
-    var host = location.hostname;
-    if (host === 'oliverbill.github.io' || host.endsWith('.github.io')) {
-      return pack.pagesOrigin + '/' + encodePath(gameId) + '/' + encodePath(file);
-    }
-    return new URL('games/' + gameId + '/' + file, location.href).href;
+    var origin = (pack && pack.pagesOrigin) || 'https://oliverbill.github.io';
+    return origin.replace(/\/$/, '') + '/' + encodePath(gameId) + '/' + encodePath(file);
   }
 
   function destUrl(gameId, file) {
@@ -178,6 +210,7 @@
     retry.hidden = true;
     installBtn.hidden = true;
     confirmBox.hidden = true;
+    if (lockForm) lockForm.hidden = true;
     bar.hidden = false;
     overlay.classList.remove('pack-fail');
     msg.textContent = 'Verificando espaço neste aparelho…';
@@ -289,7 +322,8 @@
     }).then(function (pack) {
       return alreadyInstalled(pack).then(function (yes) {
         if (yes) { ready(true); return; }
-        showOffer(pack);
+        if (unlocked()) showOffer(pack);
+        else showLock(pack);
       });
     }).catch(function (err) {
       if (err && err.handled) return;
@@ -297,6 +331,22 @@
     });
   }
 
+  if (lockForm) {
+    lockForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var typed = String(pinInput.value || '').replace(/\s/g, '');
+      if (typed === PIN) {
+        markUnlocked();
+        lockError.hidden = true;
+        pinInput.value = '';
+        if (pendingPack) showOffer(pendingPack);
+        return;
+      }
+      lockError.hidden = false;
+      pinInput.value = '';
+      try { pinInput.focus(); } catch (err) {}
+    });
+  }
   installBtn.addEventListener('click', function () {
     if (pendingPack) showConfirm(pendingPack);
   });
