@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var CACHE_SHELL = 'hecior-arcade-v9';
+  var CACHE_SHELL = 'hecior-arcade-v10';
   var CACHE_GAMES = 'hecior-games-v1';
   var overlay = document.getElementById('pack');
   var msg = document.getElementById('pack-msg');
