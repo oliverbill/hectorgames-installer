@@ -36,7 +36,7 @@ html, body {
     #f7fbff;
 }
 #pack:not([hidden]) { display: flex; }
-html[data-skip-pack] #pack { display: none !important; }
+html[data-skip-pack]:not([data-updating]) #pack { display: none !important; }
 .pack-logo { width: min(480px, 86vw); height: auto; }
 #pack-msg { margin: 0; font-size: 18px; font-weight: 700; max-width: 28em; }
 #pack-detail { margin: 0; font-size: 13px; color: #5a7388; min-height: 1.2em; }

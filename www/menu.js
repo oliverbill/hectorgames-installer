@@ -52,11 +52,12 @@
   }
   function syncUninstall() {
     var on = document.documentElement.dataset.installed === '1';
+    var local = document.documentElement.dataset.skipPack === '1';
     var actions = document.getElementById('menu-actions');
-    if (actions) actions.hidden = !on;
+    if (actions) actions.hidden = !on && !local;
     if (uninstallBtn) uninstallBtn.hidden = !on;
     var updateBtn = document.getElementById('update');
-    if (updateBtn) updateBtn.hidden = !on;
+    if (updateBtn) updateBtn.hidden = !on && !local;
   }
   function liberarSom() {
     somLiberado = true;
@@ -161,22 +162,48 @@
     playMenuMusic();
   }
 
+  // No Mac os jogos vêm do servidor local. Um jogo aberto antes pode ter deixado
+  // o seu próprio service worker, e versões antigas do menu também: tira-os antes de abrir.
+  function limparCopiasLocais() {
+    if (document.documentElement.dataset.skipPack !== '1') return Promise.resolve();
+    var jobs = [];
+    if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+      jobs.push(navigator.serviceWorker.getRegistrations().then(function (regs) {
+        return Promise.all(regs.map(function (x) { return x.unregister(); }));
+      }));
+    }
+    if (window.caches) {
+      jobs.push(caches.keys().then(function (keys) {
+        return Promise.all(keys.map(function (k) { return caches.delete(k); }));
+      }));
+    }
+    var limite = new Promise(function (ok) { setTimeout(ok, 1500); });
+    return Promise.race([Promise.all(jobs).catch(function () {}), limite]);
+  }
+  limparCopiasLocais();
+
   function abrir(id) {
     stopMenuMusic();
     stopOpeningSfx();
     menu.hidden = true;
     play.hidden = false;
-    frame.src = 'games/' + id + '/';
+    limparCopiasLocais().then(function () {
+      // No Mac usa /jogos/ (a mesma pasta): um service worker antigo ainda ativo
+      // desviava /games/ para o GitHub e abria a versão publicada.
+      var pasta = document.documentElement.dataset.skipPack === '1' ? 'jogos/' : 'games/';
+      if (!play.hidden) frame.src = pasta + id + '/';
+    });
   }
 
-  fetch('games.json').then(function (r) { return r.json(); }).then(function (games) {
+  var catalogo = document.documentElement.dataset.skipPack === '1' ? 'games.json?t=' + Date.now() : 'games.json';
+  fetch(catalogo).then(function (r) { return r.json(); }).then(function (games) {
     games.forEach(function (g, i) {
       var b = document.createElement('button');
       b.type = 'button';
       b.className = 'icon-btn';
       b.style.setProperty('--accent', g.accent);
       b.innerHTML =
-        '<img class="game-icon" src="' + (g.icon || ('icons/' + g.id + '.png')) + '" alt="' + g.title + '" width="160" height="160">' +
+        '<img class="game-icon" src="' + (g.icon || ('icons/' + g.id + '.png')) + '?v=16" alt="' + g.title + '" width="160" height="160">' +
         '<span class="game-name">' + g.title + '</span>';
       b.addEventListener('click', function () { abrir(g.id); });
       b.title = (i + 1) + ' · ' + g.title;
@@ -235,7 +262,7 @@
     }
   });
 
-  fetch('status.json', { cache: 'no-store' }).then(function (r) {
+  fetch('status.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) {
     return r.ok ? r.json() : null;
   }).then(function (st) {
     if (!st) { statusEl.textContent = 'jogos locais · atualização diária pelo GitHub Pages'; return; }

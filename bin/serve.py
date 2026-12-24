@@ -5,13 +5,61 @@ from __future__ import annotations
 import json
 import os
 import socket
+import subprocess
 import sys
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 
+UPDATER: subprocess.Popen | None = None
+
+
 class RangeHandler(SimpleHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
+
+    def translate_path(self, path: str) -> str:
+        # /jogos/ é a mesma pasta que /games/ (ver abrir() no menu.js)
+        if path.startswith("/jogos/"):
+            path = "/games/" + path[len("/jogos/"):]
+        return super().translate_path(path)
+
+    def _json(self, code: int, payload: dict) -> None:
+        body = json.dumps(payload).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self) -> None:
+        if self.path.split("?", 1)[0] != "/atualizar":
+            return super().do_GET()
+        code = UPDATER.poll() if UPDATER else 0
+        payload = {"running": code is None, "ok": code == 0}
+        if code is None:
+            try:
+                payload.update(json.loads((Path.cwd().parent / "state" / "progress.json").read_text(encoding="utf-8")))
+            except (OSError, ValueError):
+                pass
+        self._json(200, payload)
+
+    def do_POST(self) -> None:
+        # Só a própria página, neste computador, pode pedir a atualização.
+        global UPDATER
+        self.close_connection = True
+        port = self.server.server_address[1]
+        allowed = {f"http://127.0.0.1:{port}", f"http://localhost:{port}"}
+        if self.path != "/atualizar":
+            return self._json(404, {"ok": False})
+        if self.client_address[0] != "127.0.0.1" or self.headers.get("Origin") not in allowed:
+            return self._json(403, {"ok": False})
+        if UPDATER is None or UPDATER.poll() is not None:
+            (Path.cwd().parent / "state" / "progress.json").unlink(missing_ok=True)
+            UPDATER = subprocess.Popen(
+                [sys.executable, str(Path(__file__).resolve().parent / "update.py"), "--agora"],
+                env={**os.environ, "HECTOR_ARCADE_ROOT": str(Path.cwd().parent)},
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self._json(202, {"running": True, "ok": True})
     extensions_map = {
         **SimpleHTTPRequestHandler.extensions_map,
         ".mp4": "video/mp4",
@@ -33,8 +81,11 @@ class RangeHandler(SimpleHTTPRequestHandler):
         super().end_headers()
 
     def send_head(self):
+        self._range = None  # a ligação é reutilizada: não herdar o intervalo do pedido anterior
         path = self.translate_path(self.path.split("?", 1)[0])
         if os.path.isdir(path):
+            # A cópia nova de um jogo pode ter data mais antiga: nunca responder 304.
+            del self.headers["If-Modified-Since"]
             return super().send_head()
         if not os.path.isfile(path):
             self.send_error(404, "File not found")

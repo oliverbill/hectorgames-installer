@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Copia a árvore publicada de cada jogo (GitHub Pages = branch main).
 
-Corre no máximo 1× por dia, salvo --force. Sem rede, usa a pasta local
+Corre no máximo 1× por dia, salvo --force ou --agora (este salta os jogos que já
+estão em dia). Sem rede, usa a pasta local
 do vscode-projects se existir.
 """
 from __future__ import annotations
@@ -9,6 +10,7 @@ from __future__ import annotations
 import json
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
 import time
@@ -120,6 +122,19 @@ def install_from_local(local: str, dest: Path) -> bool:
     return True
 
 
+def unpublished(local: str) -> bool:
+    """A pasta local tem trabalho que ainda não está no GitHub? Então é ela a mais nova."""
+    if not local or not (Path(local) / ".git").exists():
+        return False
+    def git(*args: str) -> str:
+        r = subprocess.run(["git", "-C", local, *args], capture_output=True, text=True, timeout=20)
+        return r.stdout.strip() if r.returncode == 0 else ""
+    try:
+        return bool(git("status", "--porcelain", "--untracked-files=no") or git("log", "--oneline", "@{upstream}..HEAD"))
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
 def update_one(game: dict, force: bool, bootstrap: bool) -> str:
     gid = game["id"]
     dest = GAMES / gid
@@ -131,6 +146,10 @@ def update_one(game: dict, force: bool, bootstrap: bool) -> str:
 
     # instalação: prefere a pasta local (rápido, offline); o dia-a-dia vem do GitHub
     if bootstrap and install_from_local(local, dest):
+        sha_file.write_text("local", encoding="utf-8")
+        return "local"
+
+    if unpublished(local) and install_from_local(local, dest):
         sha_file.write_text("local", encoding="utf-8")
         return "local"
 
@@ -182,7 +201,7 @@ def write_status(ok: bool, results: dict) -> None:
 def main() -> int:
     bootstrap = "--bootstrap" in sys.argv
     force = "--force" in sys.argv or bootstrap
-    if not stale(force):
+    if not stale(force or "--agora" in sys.argv):
         log("atualização pulada (menos de 24h)")
         return 0
     WWW.mkdir(parents=True, exist_ok=True)
@@ -190,7 +209,9 @@ def main() -> int:
     games = load_catalog()
     results = {}
     ok = True
-    for g in games:
+    for i, g in enumerate(games):
+        (STATE / "progress.json").write_text(
+            json.dumps({"done": i, "total": len(games), "title": g["title"]}), encoding="utf-8")
         kind = update_one(g, force=force, bootstrap=bootstrap)
         results[g["id"]] = kind
         log(f"{g['id']}: {kind}")

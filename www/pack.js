@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var CACHE_SHELL = 'hecior-arcade-v10';
+  var CACHE_SHELL = 'hecior-arcade-v12';
   var CACHE_GAMES = 'hecior-games-v1';
   var overlay = document.getElementById('pack');
   var msg = document.getElementById('pack-msg');
@@ -82,7 +82,7 @@
     confirmBox.hidden = true;
     if (lockForm) lockForm.hidden = true;
     hideHome();
-    msg.textContent = lastAction === 'update' ? 'Não foi possível atualizar' : 'Não foi possível instalar';
+    msg.textContent = lastAction !== 'install' ? 'Não foi possível atualizar' : 'Não foi possível instalar';
   }
 
   function unlocked() {
@@ -390,6 +390,51 @@
     });
   }
 
+  // No Mac quem atualiza é o servidor local (bin/update.py); aqui só se pede e se espera.
+  function runLocalUpdate() {
+    lastAction = 'local';
+    document.documentElement.dataset.updating = '1';
+    // O vídeo e os sons ocupam as poucas ligações que o Safari abre ao servidor:
+    // solta-os, senão o pedido do progresso fica na fila. A página recarrega no fim.
+    Array.prototype.forEach.call(document.querySelectorAll('video, audio'), function (m) {
+      m.pause();
+      m.removeAttribute('src');
+      m.innerHTML = '';
+      m.load();
+    });
+    overlay.hidden = false;
+    overlay.classList.remove('pack-fail');
+    errEl.hidden = retry.hidden = installBtn.hidden = confirmBox.hidden = true;
+    bar.hidden = false;
+    bar.value = 0;
+    if (lockForm) lockForm.hidden = true;
+    hideHome();
+    msg.textContent = 'A atualizar os jogos neste computador…';
+    detail.textContent = 'Pode levar alguns minutos.';
+    function esperar() {
+      // ?t= único: um service worker antigo guardaria a 1.ª resposta e repetia-a para sempre.
+      return fetch('atualizar?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (st) {
+        if (st.total) {
+          bar.value = Math.round(st.done / st.total * 100);
+          if (st.running && st.title) detail.textContent = st.title + ' · ' + (st.done + 1) + ' de ' + st.total;
+        }
+        if (st.running) return new Promise(function (ok) { setTimeout(ok, 700); }).then(esperar);
+        if (!st.ok) throw new Error('update');
+      });
+    }
+    return fetch('atualizar', { method: 'POST' }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return esperar();
+    }).then(function () {
+      msg.textContent = 'Jogos atualizados.';
+      detail.textContent = '';
+      bar.value = 100;
+      setTimeout(function () { location.reload(); }, 1500);
+    }).catch(function () {
+      fail('A atualização falhou. Os jogos que já tinhas continuam aqui. Liga a internet e tenta de novo, ou recarrega a página para voltar ao menu.');
+    });
+  }
+
   function paintHome() {
     var ev = installEvent();
     if (homeChrome) {
@@ -651,21 +696,58 @@
     installBtn.hidden = false;
   });
   retry.addEventListener('click', function () {
-    if (lastAction === 'update') runUpdate();
+    if (lastAction === 'local') runLocalUpdate();
+    else if (lastAction === 'update') runUpdate();
     else start();
   });
   if (updateBtn) {
     updateBtn.addEventListener('click', function () {
       if (!window.confirm('Baixar a última versão de todos os jogos? O teu progresso fica neste aparelho.')) return;
-      runUpdate();
+      if (document.documentElement.dataset.skipPack === '1') runLocalUpdate();
+      else runUpdate();
     });
   }
   if (uninstallBtn) {
     uninstallBtn.addEventListener('click', uninstall);
   }
 
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js', { scope: './' }).finally(start);
+  // No app instalado na tela inicial (standalone), reabrir o ícone retoma o
+  // WKWebView da sessão anterior em memória — não é uma navegação nova, então
+  // o browser nunca refaz o byte-check do sw.js sozinho (só faz isso em
+  // navegação, e no máximo 1x/24h). Sem isto, o shell (index.html/pack.js/
+  // menu.js, incluindo o próprio botão "Atualizar jogos") fica preso na
+  // versão do dia da instalação para sempre — só uma navegação de verdade
+  // (abrir pelo Safari normal, fora do modo standalone) pedia o sw.js de
+  // novo e via a versão nova. checarAtualizacao() força esse byte-check toda
+  // vez que o app volta ao primeiro plano.
+  var swReg = null;
+  function checarAtualizacao() {
+    if (swReg && swReg.update) swReg.update().catch(function () {});
+  }
+  if (document.documentElement.dataset.skipPack === '1') {
+    // No Mac os ficheiros já são locais: sem service worker (o menu.js tira os antigos).
+    start();
+  } else if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js', { scope: './' }).then(function (reg) {
+      swReg = reg;
+      checarAtualizacao();
+    }).finally(start);
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible') checarAtualizacao();
+    });
+    window.addEventListener('pageshow', function (e) {
+      if (e.persisted) checarAtualizacao();
+    });
+    // WindowClient.navigate() (usado em sw.js no 'activate') não é
+    // confiável no Safari — o controllerchange é o caminho que funciona em
+    // todo browser: assim que o novo SW assume, recarrega esta janela uma
+    // única vez para trocar o código em memória pelo recém-ativado.
+    var recarregando = false;
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (recarregando) return;
+      recarregando = true;
+      location.reload();
+    });
   } else {
     fail('Este browser não guarda apps HTML. Abre no Safari ou no Chrome.');
   }

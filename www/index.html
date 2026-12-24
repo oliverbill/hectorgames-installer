@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" sizes="167x167" href="icons/app-180.png?v=hg">
 <link rel="apple-touch-icon" sizes="152x152" href="icons/app-180.png?v=hg">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="menu.css">
+<link rel="stylesheet" href="menu.css?v=16">
 <script>
 (function () {
   var host = location.hostname;
@@ -27,7 +27,7 @@
 </head>
 <body>
   <div id="pack">
-    <img class="pack-logo" src="logo.png" alt="Hecior games" width="480" height="185">
+    <img class="pack-logo" src="logo.png?v=16" alt="Hecior games" width="480" height="185">
     <p id="pack-msg">Digite a senha para abrir</p>
     <form id="pack-lock">
       <label for="pack-pin">Senha</label>
@@ -63,8 +63,8 @@
   </div>
 
   <div id="boot" hidden>
-    <video id="intro" autoplay muted playsinline preload="auto" poster="logo.png">
-      <source src="abertura.mp4" type="video/mp4">
+    <video id="intro" autoplay muted playsinline preload="auto" poster="logo.png?v=16">
+      <source src="abertura.mp4?v=16" type="video/mp4">
     </video>
     <p id="som-hint">Toque para o som da água e do fogo</p>
     <button type="button" id="skip">Pular</button>
@@ -76,7 +76,7 @@
 
   <div id="menu" hidden>
     <header>
-      <img class="logo" src="logo.gif" alt="Hecior games" width="720" height="278">
+      <img class="logo" src="logo.gif?v=16" alt="Hecior games" width="720" height="278">
     </header>
     <div id="menu-actions" class="menu-actions" hidden>
       <button type="button" id="update">Atualizar jogos</button>
@@ -114,7 +114,7 @@
     <iframe id="frame" title="jogo" allow="autoplay; fullscreen; pointer-lock; gamepad; accelerometer; clipboard-read; clipboard-write" allowfullscreen></iframe>
   </div>
 
-  <script src="pack.js"></script>
-  <script src="menu.js"></script>
+  <script src="pack.js?v=16"></script>
+  <script src="menu.js?v=16"></script>
 </body>
 </html>

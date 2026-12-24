@@ -4,6 +4,7 @@ set -e
 ROOT="${HECTOR_ARCADE_ROOT:-$HOME/Games/HectorArcade}"
 PORT="${HECTOR_ARCADE_PORT:-8770}"
 WWW="$ROOT/www"
+# O ?v= (igual ao do index.html) faz o browser largar uma página antiga guardada em cache.
 STATE="$ROOT/state"
 mkdir -p "$STATE"
 
@@ -20,7 +21,7 @@ fi
 
 # se o servidor já responde, só abre o browser
 if curl -fsS "http://127.0.0.1:${PORT}/index.html" >/dev/null 2>&1; then
-  open "http://127.0.0.1:${PORT}/"
+  open "http://127.0.0.1:${PORT}/?v=16"
   exit 0
 fi
 
@@ -42,5 +43,5 @@ done
 
 HECTOR_ARCADE_ROOT="$ROOT" python3 "$ROOT/bin/update.py" >/dev/null 2>&1 &
 
-open "http://127.0.0.1:${PORT}/"
+open "http://127.0.0.1:${PORT}/?v=16"
 wait "$PID"
