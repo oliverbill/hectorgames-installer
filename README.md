@@ -1,4 +1,4 @@
-# Hecior games — instalador
+# Hector games — instalador
 
 Launcher local dos jogos HTML do Heitor. Abre com o filme **Hecior** e depois um menu para:
 
