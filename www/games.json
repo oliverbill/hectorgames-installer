@@ -48,5 +48,15 @@
     "repo": "oliverbill/sapobros-mario-game",
     "pages": "https://oliverbill.github.io/sapobros-mario-game/",
     "local": "/Users/william/vscode-projects/sapobros-mario-game"
+  },
+  {
+    "id": "hector-dragon",
+    "title": "Hector Dragon",
+    "blurb": "Voo e fogo montado num dragão",
+    "icon": "icons/hector-dragon.png",
+    "accent": "#b3261e",
+    "repo": "oliverbill/hector-dragon",
+    "pages": "https://oliverbill.github.io/hector-dragon/",
+    "local": "/Users/william/Downloads/hector-dragon"
   }
 ]

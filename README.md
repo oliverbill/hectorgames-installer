@@ -3,6 +3,7 @@
 Launcher local dos jogos HTML do Heitor. Abre com o filme **Hecior** e depois um menu para:
 
 - Hector The Brave
+- Hector Dragon
 - Mongo & Drongo
 - RayHector
 - RayHector Adventures
